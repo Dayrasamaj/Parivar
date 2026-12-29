@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>अपना परिवार, अपना समाज</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6f5;--card:#fff;--ink:#16302b;--mute:#566b66;--main:#0f6b5c;--hi:#f2b705;--line:#d5e0dd}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1b18;--card:#172925;--ink:#e7f1ee;--mute:#9db5af;--main:#2f9c88;--line:#2b433d}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+header{padding:16px;border-bottom:4px solid var(--hi);font-size:1.3rem;font-weight:700}
+main{max-width:640px;margin:auto;padding:16px}
+input,textarea,select{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
+button,.btn{display:inline-block;margin:4px 4px 4px 0;padding:10px 16px;border:0;border-radius:8px;background:var(--main);color:#fff;font:inherit;text-decoration:none;cursor:pointer}
+.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;white-space:pre-line}
+small{color:var(--mute)}[hidden]{display:none!important}
+</style></head><body>
+<header>अपना परिवार, अपना समाज</header>
+<main>
+<section id="auth" hidden>
+ <input id="name" placeholder="पूरा नाम (नया अकाउंट बनाते समय)">
+ <input id="mobile" type="tel" placeholder="मोबाइल नंबर (नया अकाउंट बनाते समय)">
+ <input id="email" type="email" placeholder="ईमेल आईडी">
+ <input id="pass" type="password" placeholder="पासवर्ड (कम से कम 6 अक्षर)">
+ <button id="login">लॉगिन करें</button><button id="signup" class="alt">नया अकाउंट बनाएँ</button><button id="reset" class="alt">पासवर्ड भूल गए</button>
+</section>
+<section id="wait" hidden><p id="waitMsg"></p><button id="recheck">दोबारा जाँचें</button></section>
+<section id="app" hidden>
+ <section id="admin" hidden><h2>आईडी रिक्वेस्ट और सदस्य</h2><div id="users"></div><button id="csv" class="alt">पूरा डेटा डाउनलोड करें</button></section>
+ <h2>पता जोड़ें</h2>
+ <input id="eName" placeholder="नाम"><input id="eRel" placeholder="रिश्ता (जैसे मामा, बुआ, स्वयं)">
+ <input id="ePhone" type="tel" placeholder="कॉन्टैक्ट नंबर"><input id="eCity" placeholder="गाँव / शहर">
+ <textarea id="eAddr" placeholder="पूरा पता"></textarea>
+ <input id="eMap" placeholder="Google Maps लिंक">
+ <button id="here" class="alt">मेरी अभी की लोकेशन भरें</button><br>
+ <button id="save">सेव करें</button><button id="cancel" class="alt" hidden>रद्द करें</button>
+ <h2>डायरेक्टरी</h2><input id="search" placeholder="नाम, गाँव या रिश्ते से खोजें"><div id="list"></div>
+</section>
+<button id="logout" class="alt" hidden>लॉगआउट</button>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ====== यहाँ अपनी जानकारी डालें ======
+const firebaseConfig = {apiKey:"AIzaSyDIyBnF5-ECbzMfLNoFEbrcPBBOiFNqK2M", authDomain:"dayra-samaj.firebaseapp.com", projectId:"dayra-samaj", appId:"1:875491091475:web:b5f44097b180db904ecbe6"};
+const ADMIN_EMAIL = "psbaria55@gmail.com"; // छोटे अक्षरों में
+// ===================================
+
+const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim();
+const fields={eName:"name",eRel:"relation",ePhone:"phone",eCity:"city",eAddr:"address",eMap:"map"};
+let me, isAdmin=false, entries=[], editing=null, stops=[];
+
+const run=fn=>async()=>{try{await fn()}catch(e){alert("काम नहीं हुआ: "+(e.code||e.message))}};
+const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text||"";if(cls)n.className=cls;return n};
+const btn=(text,fn,cls)=>{const b=el("button",text,cls);b.onclick=run(fn);return b};
+const link=(text,href)=>{const a=el("a",text,"btn");a.href=href;a.target="_blank";a.rel="noopener";return a};
+
+$("login").onclick=run(()=>A.signInWithEmailAndPassword(auth,val("email"),$("pass").value));
+$("signup").onclick=run(async()=>{
+  if(!val("name")||!val("mobile")) return alert("नाम और मोबाइल नंबर भरें");
+  sessionStorage.profile=JSON.stringify({name:val("name"),phone:val("mobile")});
+  const c=await A.createUserWithEmailAndPassword(auth,val("email"),$("pass").value);
+  await A.sendEmailVerification(c.user);
+});
+$("reset").onclick=run(async()=>{await A.sendPasswordResetEmail(auth,val("email"));alert("ईमेल भेज दिया गया है")});
+$("logout").onclick=()=>A.signOut(auth);
+$("recheck").onclick=run(async()=>{await me.reload();await me.getIdToken(true);start(auth.currentUser)});
+
+A.onAuthStateChanged(auth,u=>start(u).catch(e=>alert(e.code||e.message)));
+
+async function start(u){
+  stops.forEach(s=>s());stops=[];me=u;entries=[];$("list").replaceChildren();$("users").replaceChildren();
+  $("auth").hidden=!!u;$("logout").hidden=!u;$("app").hidden=$("wait").hidden=$("admin").hidden=true;
+  if(!u)return;
+  const wait=m=>{$("wait").hidden=false;$("waitMsg").textContent=m};
+  if(!u.emailVerified)return wait("आपके ईमेल पर भेजे गए लिंक से ईमेल वेरिफ़ाई करें, फिर 'दोबारा जाँचें' दबाएँ।");
+  isAdmin=u.email===ADMIN_EMAIL;
+  if(!isAdmin){
+    const ref=F.doc(db,"users",u.uid);let s=await F.getDoc(ref);
+    if(!s.exists()){
+      const p=JSON.parse(sessionStorage.profile||"{}");
+      await F.setDoc(ref,{name:p.name||u.email,phone:p.phone||"",email:u.email,status:"pending"});
+      s=await F.getDoc(ref);
+    }
+    const st=s.data().status;
+    if(st!=="approved")return wait(st==="blocked"?"आपकी आईडी बंद है। एडमिन से बात करें।":"आपकी रिक्वेस्ट एडमिन के पास है। अप्रूवल के बाद ऐप खुलेगा।");
+  }
+  $("app").hidden=false;
+  stops.push(F.onSnapshot(F.collection(db,"entries"),s=>{entries=s.docs.map(d=>({id:d.id,...d.data()}));draw()}));
+  if(isAdmin){
+    $("admin").hidden=false;
+    stops.push(F.onSnapshot(F.collection(db,"users"),s=>{
+      const list=s.docs.sort((a,b)=>(b.data().status==="pending")-(a.data().status==="pending"));
+      $("users").replaceChildren(...list.map(d=>{
+        const x=d.data(),r=el("div",`${x.name}\n${x.email} | ${x.phone}\nस्थिति: ${{pending:"इंतज़ार में",approved:"चालू",blocked:"बंद"}[x.status]}\n`,"row");
+        const set=status=>F.updateDoc(d.ref,{status});
+        if(x.status!=="approved")r.append(btn("अप्रूव करें",()=>set("approved")));
+        if(x.status!=="blocked")r.append(btn("बंद करें",()=>set("blocked"),"alt"));
+        return r;
+      }));
+    }));
+  }
+}
+
+function draw(){
+  const q=val("search").toLowerCase();
+  const rows=entries.filter(e=>[e.name,e.city,e.relation,e.address,e.phone].join(" ").toLowerCase().includes(q))
+    .sort((a,b)=>a.name.localeCompare(b.name,"hi"));
+  $("list").replaceChildren(...rows.map(e=>{
+    const r=el("div","","row");
+    r.append(el("b",e.name),el("div",`${e.relation} | ${e.city}\n${e.address}\n${e.phone}`),el("small","जोड़ने वाले: "+e.by),el("br"));
+    const num=e.phone.replace(/\D/g,"");
+    if(num)r.append(link("कॉल","tel:"+e.phone),link("WhatsApp","https://wa.me/"+(num.length===10?"91":"")+num));
+    if(e.map.startsWith("https://")||e.address)r.append(link("रास्ता देखें",e.map.startsWith("https://")?e.map:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(e.address+" "+e.city)));
+    if(isAdmin||e.owner===me.uid)r.append(btn("बदलें",()=>{editing=e;for(const k in fields)$(k).value=e[fields[k]];$("cancel").hidden=false;$("eName").scrollIntoView()},"alt"),
+      btn("हटाएँ",async()=>{if(confirm(e.name+" को हटाएँ?"))await F.deleteDoc(F.doc(db,"entries",e.id))},"alt"));
+    return r;
+  }));
+  if(!rows.length)$("list").textContent="अभी कोई पता नहीं मिला। ऊपर से पहला पता जोड़ें।";
+}
+$("search").oninput=draw;
+
+function clearForm(){editing=null;for(const k in fields)$(k).value="";$("cancel").hidden=true}
+$("cancel").onclick=clearForm;
+$("save").onclick=run(async()=>{
+  if(!val("eName"))return alert("नाम भरें");
+  const d={};for(const k in fields)d[fields[k]]=val(k);
+  if(editing)await F.updateDoc(F.doc(db,"entries",editing.id),d);
+  else await F.addDoc(F.collection(db,"entries"),{...d,owner:me.uid,by:me.email});
+  clearForm();
+});
+$("here").onclick=()=>navigator.geolocation.getCurrentPosition(
+  p=>$("eMap").value=`https://www.google.com/maps?q=${p.coords.latitude},${p.coords.longitude}`,
+  ()=>alert("लोकेशन की अनुमति दें"),{enableHighAccuracy:true});
+$("csv").onclick=()=>{
+  const cell=v=>'"'+String(v||"").replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const k=["name","relation","phone","city","address","map","by"];
+  const a=el("a");a.download="directory.csv";
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+[k,...entries.map(e=>k.map(x=>e[x]))].map(r=>r.map(cell).join(",")).join("\n")]));a.click();
+};
+</script></body></html>
