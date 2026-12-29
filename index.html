@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dayra Samaj Family Directory</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap">
 <style>
 :root{color-scheme:light;--bg:#f4f5fb;--card:#fff;--ink:#1d2140;--mute:#5d6285;--main:#3b3f98;--hi:#f59f00;--line:#dcdef0}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#11132a;--card:#1b1e3d;--ink:#eceeff;--mute:#a3a7cf;--main:#5b60c9;--line:#30345e}}
@@ -22,24 +23,70 @@ summary{cursor:pointer;font-weight:600;padding:10px 0}
 #form,#more{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:14px 0}
 .row details summary{color:var(--mute);font-weight:400}
 small{color:var(--mute)}[hidden]{display:none!important}
+header{position:static;border-radius:0;text-align:left;padding:12px 16px;border:0;font-size:1.3rem}
+header span{display:inline;margin-left:8px;font-size:.85rem}
+#bar{position:sticky;top:0;z-index:2;background:#2d3180;margin:-16px -16px 0;padding:8px 12px}
+#bar input{margin:0;border:0;border-radius:8px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+#chips button{flex:none;margin:0;padding:6px 14px;background:var(--card);color:var(--ink);border-color:var(--line)}
+#chips button.on{background:var(--hi);border-color:var(--hi);color:#1d2140}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.row{margin:0;border-left-width:1px;border-left-color:var(--line);border-radius:10px}
+.row::before{content:attr(data-i);float:right;width:52px;height:52px;border-radius:50%;background:var(--hi);color:#1d2140;font:800 1.5rem/52px system-ui;text-align:center}
+#users .row::before{display:none}
+#users .row{margin:10px 0}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:3}
+#nav button{flex:1;margin:0;border:0;border-radius:0;background:none;color:var(--ink);padding:6px}
+#nav span{display:block;font-size:.75rem}
+#app[hidden]~#nav{display:none}
+main{padding-bottom:84px}
+body,input,textarea,button,.btn{font-family:"Baloo 2",system-ui,sans-serif}
+#chips{display:block;overflow:visible;text-align:center}
+.ring{position:relative;width:min(100%,360px);aspect-ratio:1;margin:8px auto}
+.ring::before{content:"";position:absolute;inset:11%;border:2px dashed var(--hi);border-radius:50%}
+#chips button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;margin:4px;border-radius:999px}
+#chips .ring button{position:absolute;margin:0;padding:2px;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden}
+#chips .core{left:50%;top:50%;width:36%;height:36%;background:#2d3180;color:#fff;border:5px solid var(--hi);font-size:.95rem}
+#chips .core b{font-size:2.2rem}
+#chips .node{width:21%;height:21%;font-size:.75rem}
+#chips .node span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#chips button.on{background:var(--hi);color:#1d2140;border-color:var(--hi)}
+.row{border:0;border-radius:20px;box-shadow:0 4px 14px #1d214022}
+#auth{text-align:center;border:0;border-radius:28px;box-shadow:0 10px 30px #1d214026;margin-top:12px}
+.logo{width:88px;height:88px;margin:0 auto;border-radius:50%;background:#2d3180;border:5px solid var(--hi);font-size:2.2rem;line-height:88px}
+#auth h3{margin:10px 0}
+#tabs{display:flex;background:var(--bg);border-radius:999px;padding:4px;margin-bottom:10px}
+#tabs button{flex:1;margin:0;background:none;border:0;color:var(--ink)}
+#tabs button.on{background:var(--main);color:#fff}
+#signup,#login{width:100%;margin:8px 0 0}
+button.link{background:none;border:0;color:var(--mute)}
+.village{grid-column:1/-1;margin:14px 0 0;border-bottom:3px solid var(--hi)}
+iframe,.row img{width:100%;border:0;border-radius:12px;margin-top:10px}
+iframe{height:240px}
+.file{display:block;color:var(--mute)}
 </style></head><body>
 <header>Dayra Samaj<span>Family Directory</span></header>
 <main>
 <section id="auth" hidden>
- <input id="name" placeholder="Full name (for new account)">
- <input id="mobile" type="tel" placeholder="Mobile number (for new account)">
+ <div class="logo">👨‍👩‍👧‍👦</div><h3>Welcome to our circle</h3>
+ <div id="tabs"><button type="button" id="tabIn" class="on">Log in</button><button type="button" id="tabUp">Sign up</button></div>
+ <div id="extra" hidden><input id="name" placeholder="Full name"><input id="mobile" type="tel" placeholder="Mobile number"></div>
  <input id="email" type="email" placeholder="Email ID">
  <input id="pass" type="password" placeholder="Password (at least 6 characters)">
- <button id="login">Log in</button><button id="signup" class="alt">Create account</button><button id="reset" class="alt">Forgot password</button>
+ <button id="login">Log in</button><button id="signup" hidden>Create account</button><button id="reset" class="link">Forgot password?</button>
 </section>
 <section id="wait" hidden><p id="waitMsg"></p><button id="recheck">Check again</button></section>
 <section id="app" hidden>
- <h2>Directory</h2><input id="search" placeholder="Search by name, village or relation"><div id="list"></div>
+ <div id="bar"><input id="search" type="search" placeholder="Search by name, village or relation"></div>
+ <div id="chips"></div><div id="list"></div>
  <details id="form"><summary>+ Add address</summary>
  <input id="eName" placeholder="Name"><input id="eRel" placeholder="Relation (e.g. Uncle, Aunt, Self)">
- <input id="ePhone" type="tel" placeholder="Contact number"><input id="eCity" placeholder="Village / City">
+ <input id="ePhone" type="tel" placeholder="Contact number"><input id="eCity" list="villages" placeholder="Village / City"><datalist id="villages"></datalist>
  <textarea id="eAddr" placeholder="Full address"></textarea>
+ <input id="ePlus" placeholder="Plus code (e.g. 2XQ4+8M Sanjeli)">
  <input id="eMap" placeholder="Google Maps link">
+ <label class="file">Location photo<input id="ePhoto" type="file" accept="image/*"></label>
+ <button id="preview" class="alt">Preview map</button><div id="previewBox"></div>
  <button id="here" class="alt">Use my current location</button><br>
  <button id="save">Save</button><button id="cancel" class="alt" hidden>Cancel</button>
  </details>
@@ -48,6 +95,7 @@ small{color:var(--mute)}[hidden]{display:none!important}
  <section id="admin" hidden><h2 id="reqTitle">ID requests and members</h2><div id="users"></div><button id="csv" class="alt">Download all data</button></section>
 <button id="logout" class="alt" hidden>Log out</button>
 </details>
+<nav id="nav"><button id="navHome">🏠<span>Home</span></button><button id="navAdd">➕<span>Add</span></button><button id="navMore">☰<span>More</span></button></nav>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -62,7 +110,7 @@ const ADMIN_EMAIL = "psbaria55@gmail.com"; // lowercase
 const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value.trim();
-const fields={eName:"name",eRel:"relation",ePhone:"phone",eCity:"city",eAddr:"address",eMap:"map"};
+const fields={eName:"name",eRel:"relation",ePhone:"phone",eCity:"city",eAddr:"address",eMap:"map",ePlus:"plus"};
 let me, isAdmin=false, entries=[], editing=null, stops=[];
 
 const run=fn=>async()=>{try{await fn()}catch(e){alert("Something went wrong: "+(e.code||e.message))}};
@@ -118,31 +166,89 @@ async function start(u){
   }
 }
 
+const norm=v=>(v||"").trim().replace(/\s+/g," ").toLowerCase();
+function place(map,plus,address,city){
+  const m=(map||"").match(/(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if(m)return m[1]+","+m[2];
+  if(plus)return plus.includes(" ")?plus:plus+" "+(city||"");
+  return [address,city].filter(Boolean).join(" ");
+}
+function frame(q){const f=el("iframe");f.src="https://maps.google.com/maps?output=embed&z=15&q="+encodeURIComponent(q);f.loading="lazy";return f}
+async function shrink(file){
+  const img=await createImageBitmap(file),r=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=img.width*r;c.height=img.height*r;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",0.6);
+}
+
+function chips(){
+  const cur=val("search").toLowerCase(),count={};
+  const names={};
+  entries.forEach(e=>{const n=norm(e.city);if(!n)return;const k=names[n]||=e.city.trim().replace(/\s+/g," ");count[k]=(count[k]||0)+1});
+  const cities=Object.keys(count).sort((a,b)=>count[b]-count[a]);
+  const make=(v,label,num,cls)=>{
+    const b=el("button","",cls+(norm(v)===norm(cur)?" on":""));
+    b.append(el("b",String(num)),el("span",label));
+    b.onclick=()=>{$("search").value=v;draw()};return b;
+  };
+  const ring=el("div","","ring");
+  ring.append(make("","Families",entries.length,"core"));
+  const top=cities.slice(0,8);
+  top.forEach((c,i)=>{
+    const b=make(c,c,count[c],"node"),a=2*Math.PI*i/top.length-Math.PI/2;
+    b.style.left=50+39*Math.cos(a)+"%";b.style.top=50+39*Math.sin(a)+"%";ring.append(b);
+  });
+  $("chips").replaceChildren(ring,...cities.slice(8).map(c=>make(c,c,count[c],"more")));
+}
+
 function draw(){
-  const q=val("search").toLowerCase();
-  const rows=entries.filter(e=>[e.name,e.city,e.relation,e.address,e.phone].join(" ").toLowerCase().includes(q))
-    .sort((a,b)=>a.name.localeCompare(b.name,"en"));
-  $("list").replaceChildren(...rows.map(e=>{
-    const r=el("div","","row");
+  chips();
+  const q=norm(val("search"));
+  const villages=new Map(entries.filter(e=>norm(e.city)).map(e=>[norm(e.city),e.city.trim()]));
+  $("villages").replaceChildren(...[...villages.values()].map(v=>{const o=el("option");o.value=v;return o}));
+  const rows=entries.filter(e=>norm([e.name,e.city,e.relation,e.address,e.phone,e.plus].join(" ")).includes(q))
+    .sort((a,b)=>norm(a.city).localeCompare(norm(b.city))||a.name.localeCompare(b.name,"en"));
+  let last;
+  $("list").replaceChildren(...rows.flatMap(e=>{
+    const r=el("div","","row");r.dataset.i=[...(e.name||"?")][0].toUpperCase();
     r.append(el("b",e.name),el("div",`${e.relation} | ${e.city}\n${e.address}\n${e.phone}`),el("small","Added by: "+e.by),el("br"));
     const num=e.phone.replace(/\D/g,"");
     if(num)r.append(link("Call","tel:"+e.phone),link("WhatsApp","https://wa.me/"+(num.length===10?"91":"")+num));
-    if(e.map.startsWith("https://")||e.address)r.append(link("Directions",e.map.startsWith("https://")?e.map:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(e.address+" "+e.city)));
-    if(isAdmin||e.owner===me.uid){const o=el("details");o.append(el("summary","Options"),btn("Edit",()=>{editing=e;$("form").open=true;for(const k in fields)$(k).value=e[fields[k]];$("cancel").hidden=false;$("eName").scrollIntoView()},"alt"),
-      btn("Delete",async()=>{if(confirm("Delete "+e.name+"?"))await F.deleteDoc(F.doc(db,"entries",e.id))},"alt"));r.append(o)}
-    return r;
+    const spot=place(e.map,e.plus,e.address,e.city),box=el("div");
+    if(e.plus)r.append(el("div","Plus code: "+e.plus));
+    if(spot)r.append(link("Directions",(e.map||"").startsWith("https://")?e.map:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(spot)),
+      btn("Map",()=>box.replaceChildren(...(box.querySelector("iframe")?[]:[frame(spot)])),"alt"));
+    if(e.photo)r.append(btn("Photo",async()=>{
+      const d=await F.getDoc(F.doc(db,"photos",e.id));if(!d.exists())return;
+      const i=el("img");i.src=d.data().data;i.alt="Location photo";box.replaceChildren(i);
+    },"alt"));
+    r.append(box);
+    if(isAdmin||e.owner===me.uid){const o=el("details");o.append(el("summary","Options"),btn("Edit",()=>{editing=e;$("form").open=true;for(const k in fields)$(k).value=e[fields[k]]||"";$("cancel").hidden=false;$("eName").scrollIntoView()},"alt"),
+      btn("Delete",async()=>{if(confirm("Delete "+e.name+"?")){if(e.photo)await F.deleteDoc(F.doc(db,"photos",e.id));await F.deleteDoc(F.doc(db,"entries",e.id))}},"alt"));r.append(o)}
+    const n=norm(e.city);
+    if(n===last)return r;
+    last=n;
+    return [el("h3",(villages.get(n)||"Other")+" ("+rows.filter(x=>norm(x.city)===n).length+")","village"),r];
   }));
   if(!rows.length)$("list").textContent="No addresses found yet. Add the first one above.";
 }
 $("search").oninput=draw;
+const mode=up=>{$("extra").hidden=$("signup").hidden=!up;$("login").hidden=$("reset").hidden=up;$("tabUp").classList.toggle("on",up);$("tabIn").classList.toggle("on",!up)};
+$("tabIn").onclick=()=>mode(false);$("tabUp").onclick=()=>mode(true);
+$("preview").onclick=()=>{const q=place(val("eMap"),val("ePlus"),val("eAddr"),val("eCity"));if(q)$("previewBox").replaceChildren(frame(q))};
+$("navHome").onclick=()=>{$("search").value="";$("form").open=$("more").open=false;draw();scrollTo(0,0)};
+$("navAdd").onclick=()=>{$("form").open=true;$("form").scrollIntoView()};
+$("navMore").onclick=()=>{$("more").open=true;$("more").scrollIntoView()};
 
-function clearForm(){editing=null;$("form").open=false;for(const k in fields)$(k).value="";$("cancel").hidden=true}
+function clearForm(){$("ePhoto").value="";$("previewBox").replaceChildren();editing=null;$("form").open=false;for(const k in fields)$(k).value="";$("cancel").hidden=true}
 $("cancel").onclick=clearForm;
 $("save").onclick=run(async()=>{
   if(!val("eName"))return alert("Enter a name");
   const d={};for(const k in fields)d[fields[k]]=val(k);
-  if(editing)await F.updateDoc(F.doc(db,"entries",editing.id),d);
-  else await F.addDoc(F.collection(db,"entries"),{...d,owner:me.uid,by:me.email});
+  const file=$("ePhoto").files[0],pic=file?await shrink(file):null;
+  let ref;
+  if(editing){ref=F.doc(db,"entries",editing.id);await F.updateDoc(ref,d)}
+  else ref=await F.addDoc(F.collection(db,"entries"),{...d,owner:me.uid,by:me.email});
+  if(pic){await F.setDoc(F.doc(db,"photos",ref.id),{data:pic});await F.updateDoc(ref,{photo:true})}
   clearForm();
 });
 $("here").onclick=()=>navigator.geolocation.getCurrentPosition(
@@ -150,7 +256,7 @@ $("here").onclick=()=>navigator.geolocation.getCurrentPosition(
   ()=>alert("Please allow location access"),{enableHighAccuracy:true});
 $("csv").onclick=()=>{
   const cell=v=>'"'+String(v||"").replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-  const k=["name","relation","phone","city","address","map","by"];
+  const k=["name","relation","phone","city","address","plus","map","by"];
   const a=el("a");a.download="directory.csv";
   a.href=URL.createObjectURL(new Blob(["\ufeff"+[k,...entries.map(e=>k.map(x=>e[x]))].map(r=>r.map(cell).join(",")).join("\n")]));a.click();
 };
