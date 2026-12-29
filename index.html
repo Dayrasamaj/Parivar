@@ -68,7 +68,17 @@ iframe,.row img{width:100%;border:0;border-radius:12px;margin-top:10px}
 iframe{height:240px}
 .file{display:block;color:var(--mute)}
 body::after{content:"PSBARIA";position:fixed;right:8px;bottom:64px;z-index:9;font:700 11px system-ui,sans-serif;letter-spacing:2px;color:var(--mute);opacity:.55;pointer-events:none}
+#ram{position:absolute;top:4px;right:6px;width:84px;text-align:center;z-index:4}
+#ram span{display:block;width:60px;height:60px;margin:auto;border-radius:50%;overflow:hidden;background:#ffb627;font-size:34px;line-height:60px}
+#ram img{width:100%;height:100%;object-fit:cover}
+#ram b{display:block;font-size:9px;color:#ffdc8a;letter-spacing:.3px}
+header{padding-right:96px;min-height:64px}
+.face{width:40px;height:40px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:middle}
+.row img.face{width:40px;height:40px;border-radius:50%}
+.person{padding:8px 0;border-top:1px solid var(--line)}
+#liveBtn{width:100%;margin-top:10px}
 </style></head><body>
+<div id="ram"><span><img src="ram.png" alt="Shri Ram" onerror="this.replaceWith('🏹')"></span><b>JAY SHREE RAM</b></div>
 <header>Baria Samaj<span>Family Directory</span></header>
 <main>
 <section id="auth" hidden>
@@ -82,6 +92,7 @@ body::after{content:"PSBARIA";position:fixed;right:8px;bottom:64px;z-index:9;fon
 <section id="wait" hidden><p id="waitMsg"></p><button id="recheck">Check again</button></section>
 <section id="app" hidden>
  <div id="bar"><input id="search" type="search" placeholder="Search by name, village or relation"></div>
+ <button id="liveBtn" class="alt">📍 Share my live location</button><details id="liveBox"><summary id="liveSum">Live now</summary><div id="live"></div></details>
  <div id="chips"></div><div id="list"></div>
  <details id="form"><summary>+ Add address</summary>
  <input id="eName" placeholder="Name"><input id="eRel" placeholder="Relation (e.g. Uncle, Aunt, Self)">
@@ -97,6 +108,7 @@ body::after{content:"PSBARIA";position:fixed;right:8px;bottom:64px;z-index:9;fon
 </section>
 <details id="more" hidden><summary id="moreSum">More</summary>
  <section id="admin" hidden><h2 id="reqTitle">ID requests and members</h2><div id="users"></div><button id="csv" class="alt">Download all data</button></section>
+<label class="file">My profile photo<input id="avatar" type="file" accept="image/*"></label>
 <div id="mob" hidden><input id="myMobile" type="tel" placeholder="Your mobile number (for login)"><button id="saveMobile" class="alt">Save mobile login</button></div>
 <button id="logout" class="alt" hidden>Log out</button>
 </details>
@@ -146,7 +158,7 @@ $("signup").onclick=run(async()=>{
   await A.sendEmailVerification(c.user);
 });
 $("reset").onclick=run(async()=>{await A.sendPasswordResetEmail(auth,val("email"));alert("Email sent")});
-$("logout").onclick=()=>A.signOut(auth);
+$("logout").onclick=async()=>{await stopLive();await A.signOut(auth)};
 $("recheck").onclick=run(async()=>{await me.reload();await me.getIdToken(true);start(auth.currentUser)});
 
 A.onAuthStateChanged(auth,u=>start(u).catch(e=>alert(e.code||e.message)));
@@ -169,6 +181,10 @@ async function start(u){
     if(st!=="approved")return wait(st==="blocked"?"Your ID is blocked. Please contact the admin.":"Your request is with the admin. The app will open after approval.");
   }
   $("app").hidden=false;$("mob").hidden=false;
+  myName=u.email.split("@")[0];
+  if(!isAdmin)F.getDoc(F.doc(db,"users",u.uid)).then(d=>myName=d.data().name);
+  stops.push(F.onSnapshot(F.collection(db,"avatars"),s=>{pics={};s.forEach(d=>pics[d.id]=d.data().data);draw()}));
+  stops.push(F.onSnapshot(F.collection(db,"live"),s=>drawLive(s.docs)));
   if(!isAdmin)F.getDoc(F.doc(db,"users",u.uid)).then(d=>{const n=ten(d.data().phone);if(n.length===10){$("myMobile").value=n;linkMobile(n).catch(()=>{})}});
   stops.push(F.onSnapshot(F.collection(db,"entries"),s=>{entries=s.docs.map(d=>({id:d.id,...d.data()}));draw()}));
   if(isAdmin){
@@ -181,6 +197,21 @@ async function start(u){
         const set=status=>F.updateDoc(d.ref,{status});
         if(x.status!=="approved")r.append(btn("Approve",()=>set("approved")));
         if(x.status!=="blocked")r.append(btn("Block",()=>set("blocked"),"alt"));
+        r.prepend(face(d.id));
+        r.append(btn("Edit",async()=>{
+          const name=prompt("Name",x.name);if(name===null)return;
+          const phone=prompt("Mobile number",x.phone);if(phone===null)return;
+          await F.updateDoc(d.ref,{name:name.trim()||x.name,phone:phone.trim()});
+        },"alt"),btn("Delete",async()=>{
+          if(!confirm("Delete "+x.name+" and all addresses they added?"))return;
+          for(const e of entries.filter(e=>e.owner===d.id)){
+            if(e.photo)await F.deleteDoc(F.doc(db,"photos",e.id));
+            await F.deleteDoc(F.doc(db,"entries",e.id));
+          }
+          for(const c of ["live","avatars"])await F.deleteDoc(F.doc(db,c,d.id));
+          if(ten(x.phone).length===10)await F.deleteDoc(F.doc(db,"phones",ten(x.phone)));
+          await F.deleteDoc(d.ref);
+        },"alt"));
         return r;
       }));
     }));
@@ -195,10 +226,39 @@ function place(map,plus,address,city){
   return [address,city].filter(Boolean).join(" ");
 }
 function frame(q){const f=el("iframe");f.src="https://maps.google.com/maps?output=embed&z=15&q="+encodeURIComponent(q);f.loading="lazy";return f}
-async function shrink(file){
-  const img=await createImageBitmap(file),r=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");
+async function shrink(file,max=900){
+  const img=await createImageBitmap(file),r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");
   c.width=img.width*r;c.height=img.height*r;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
   return c.toDataURL("image/jpeg",0.6);
+}
+
+let pics={},watch=null,lastSent=0,myName="";
+const coords=v=>{const m=(v||"").match(/(-?\d+\.\d+),\s*(-?\d+\.\d+)/);return m?[+m[1],+m[2]]:null};
+const here=()=>new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),()=>no(new Error("Please allow location access")),{enableHighAccuracy:true}));
+function km(a,b){const r=x=>x*Math.PI/180,h=Math.sin(r(b[0]-a[0])/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(r(b[1]-a[1])/2)**2;return (12742*Math.asin(Math.sqrt(h))).toFixed(1)}
+const face=uid=>{const i=el("img","","face");i.src=pics[uid]||"icon-192.png";i.alt="";return i};
+async function stopLive(){
+  if(watch===null)return;
+  navigator.geolocation.clearWatch(watch);watch=null;lastSent=0;$("liveBtn").textContent="📍 Share my live location";
+  await F.deleteDoc(F.doc(db,"live",me.uid)).catch(()=>{});
+}
+function startLive(){
+  if(!confirm("All approved members will see your location while this app is open. Start sharing?"))return;
+  $("liveBtn").textContent="⏹ Stop sharing";
+  watch=navigator.geolocation.watchPosition(p=>{
+    if(Date.now()-lastSent<15000)return;lastSent=Date.now();
+    F.setDoc(F.doc(db,"live",me.uid),{name:myName||me.email,lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()}).catch(e=>alert(e.code));
+  },()=>{alert("Please allow location access");stopLive()},{enableHighAccuracy:true});
+}
+function drawLive(docs){
+  const list=docs.filter(d=>Date.now()-d.data().at<600000);
+  $("liveSum").textContent="Live now ("+list.length+")";
+  $("live").replaceChildren(...list.map(d=>{
+    const x=d.data(),r=el("div","","person"),q=x.lat+","+x.lng,info=el("span",x.name+" · "+new Date(x.at).toLocaleTimeString());
+    r.append(face(d.id),info,link("Track on map","https://www.google.com/maps/search/?api=1&query="+q),
+      btn("Distance",async()=>alert(km(await here(),[x.lat,x.lng])+" km away (straight line)"),"alt"));
+    return r;
+  }));
 }
 
 function chips(){
@@ -238,6 +298,12 @@ function draw(){
     if(e.plus)r.append(el("div","Plus code: "+e.plus));
     if(spot)r.append(link("Directions",(e.map||"").startsWith("https://")?e.map:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(spot)),
       btn("Map",()=>box.replaceChildren(...(box.querySelector("iframe")?[]:[frame(spot)])),"alt"));
+    if(spot)r.append(btn("Distance",async()=>{
+      const c=coords(e.map);
+      if(c)alert(km(await here(),c)+" km away (straight line)");
+      else box.replaceChildren(el("div","This address has no GPS point."),link("See road distance in Google Maps","https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(spot)));
+    },"alt"));
+    if(pics[e.owner])r.append(face(e.owner));
     if(e.photo)r.append(btn("Photo",async()=>{
       const d=await F.getDoc(F.doc(db,"photos",e.id));if(!d.exists())return;
       const i=el("img");i.src=d.data().data;i.alt="Location photo";box.replaceChildren(i);
@@ -253,6 +319,8 @@ function draw(){
   if(!rows.length)$("list").textContent="No addresses found yet. Add the first one above.";
 }
 $("search").oninput=draw;
+$("liveBtn").onclick=run(async()=>watch===null?startLive():await stopLive());
+$("avatar").onchange=run(async()=>{const f=$("avatar").files[0];if(!f)return;await F.setDoc(F.doc(db,"avatars",me.uid),{data:await shrink(f,200)});alert("Profile photo saved")});
 const mode=up=>{$("extra").hidden=$("signup").hidden=!up;$("login").hidden=$("reset").hidden=up;$("tabUp").classList.toggle("on",up);$("tabIn").classList.toggle("on",!up)};
 $("tabIn").onclick=()=>mode(false);$("tabUp").onclick=()=>mode(true);
 $("preview").onclick=()=>{const q=place(val("eMap"),val("ePlus"),val("eAddr"),val("eCity"));if(q)$("previewBox").replaceChildren(frame(q))};
