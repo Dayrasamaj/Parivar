@@ -18,6 +18,9 @@ button,.btn{display:inline-block;margin:6px 6px 0 0;padding:11px 18px;border:1px
 #login,#save{width:100%;margin-right:0}
 .row{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--main);border-radius:14px;padding:14px;margin:12px 0;white-space:pre-line}
 .row b{font-size:1.15rem}
+summary{cursor:pointer;font-weight:600;padding:10px 0}
+#form,#more{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:14px 0}
+.row details summary{color:var(--mute);font-weight:400}
 small{color:var(--mute)}[hidden]{display:none!important}
 </style></head><body>
 <header>Dayra Samaj<span>Family Directory</span></header>
@@ -31,17 +34,20 @@ small{color:var(--mute)}[hidden]{display:none!important}
 </section>
 <section id="wait" hidden><p id="waitMsg"></p><button id="recheck">Check again</button></section>
 <section id="app" hidden>
- <section id="admin" hidden><h2>ID requests and members</h2><div id="users"></div><button id="csv" class="alt">Download all data</button></section>
- <h2>Add address</h2>
+ <h2>Directory</h2><input id="search" placeholder="Search by name, village or relation"><div id="list"></div>
+ <details id="form"><summary>+ Add address</summary>
  <input id="eName" placeholder="Name"><input id="eRel" placeholder="Relation (e.g. Uncle, Aunt, Self)">
  <input id="ePhone" type="tel" placeholder="Contact number"><input id="eCity" placeholder="Village / City">
  <textarea id="eAddr" placeholder="Full address"></textarea>
  <input id="eMap" placeholder="Google Maps link">
  <button id="here" class="alt">Use my current location</button><br>
  <button id="save">Save</button><button id="cancel" class="alt" hidden>Cancel</button>
- <h2>Directory</h2><input id="search" placeholder="Search by name, village or relation"><div id="list"></div>
+ </details>
 </section>
+<details id="more" hidden><summary id="moreSum">More</summary>
+ <section id="admin" hidden><h2 id="reqTitle">ID requests and members</h2><div id="users"></div><button id="csv" class="alt">Download all data</button></section>
 <button id="logout" class="alt" hidden>Log out</button>
+</details>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -79,7 +85,7 @@ A.onAuthStateChanged(auth,u=>start(u).catch(e=>alert(e.code||e.message)));
 
 async function start(u){
   stops.forEach(s=>s());stops=[];me=u;entries=[];$("list").replaceChildren();$("users").replaceChildren();
-  $("auth").hidden=!!u;$("logout").hidden=!u;$("app").hidden=$("wait").hidden=$("admin").hidden=true;
+  $("auth").hidden=!!u;$("logout").hidden=$("more").hidden=!u;$("moreSum").textContent="More";$("app").hidden=$("wait").hidden=$("admin").hidden=true;
   if(!u)return;
   const wait=m=>{$("wait").hidden=false;$("waitMsg").textContent=m};
   if(!u.emailVerified)return wait("Verify your email using the link we sent, then tap 'Check again'.");
@@ -100,6 +106,7 @@ async function start(u){
     $("admin").hidden=false;
     stops.push(F.onSnapshot(F.collection(db,"users"),s=>{
       const list=s.docs.sort((a,b)=>(b.data().status==="pending")-(a.data().status==="pending"));
+      const n=list.filter(d=>d.data().status==="pending").length;$("moreSum").textContent=n?`More (${n} new request)`:"More";
       $("users").replaceChildren(...list.map(d=>{
         const x=d.data(),r=el("div",`${x.name}\n${x.email} | ${x.phone}\nStatus: ${{pending:"Pending",approved:"Active",blocked:"Blocked"}[x.status]}\n`,"row");
         const set=status=>F.updateDoc(d.ref,{status});
@@ -121,15 +128,15 @@ function draw(){
     const num=e.phone.replace(/\D/g,"");
     if(num)r.append(link("Call","tel:"+e.phone),link("WhatsApp","https://wa.me/"+(num.length===10?"91":"")+num));
     if(e.map.startsWith("https://")||e.address)r.append(link("Directions",e.map.startsWith("https://")?e.map:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(e.address+" "+e.city)));
-    if(isAdmin||e.owner===me.uid)r.append(btn("Edit",()=>{editing=e;for(const k in fields)$(k).value=e[fields[k]];$("cancel").hidden=false;$("eName").scrollIntoView()},"alt"),
-      btn("Delete",async()=>{if(confirm("Delete "+e.name+"?"))await F.deleteDoc(F.doc(db,"entries",e.id))},"alt"));
+    if(isAdmin||e.owner===me.uid){const o=el("details");o.append(el("summary","Options"),btn("Edit",()=>{editing=e;$("form").open=true;for(const k in fields)$(k).value=e[fields[k]];$("cancel").hidden=false;$("eName").scrollIntoView()},"alt"),
+      btn("Delete",async()=>{if(confirm("Delete "+e.name+"?"))await F.deleteDoc(F.doc(db,"entries",e.id))},"alt"));r.append(o)}
     return r;
   }));
   if(!rows.length)$("list").textContent="No addresses found yet. Add the first one above.";
 }
 $("search").oninput=draw;
 
-function clearForm(){editing=null;for(const k in fields)$(k).value="";$("cancel").hidden=true}
+function clearForm(){editing=null;$("form").open=false;for(const k in fields)$(k).value="";$("cancel").hidden=true}
 $("cancel").onclick=clearForm;
 $("save").onclick=run(async()=>{
   if(!val("eName"))return alert("Enter a name");
