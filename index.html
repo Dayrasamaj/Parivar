@@ -74,7 +74,7 @@ iframe{height:240px}
  <div class="logo">👨‍👩‍👧‍👦</div><h3>Welcome to our circle</h3>
  <div id="tabs"><button type="button" id="tabIn" class="on">Log in</button><button type="button" id="tabUp">Sign up</button></div>
  <div id="extra" hidden><input id="name" placeholder="Full name"><input id="mobile" type="tel" placeholder="Mobile number"></div>
- <input id="email" type="email" placeholder="Email ID">
+ <input id="email" type="text" autocomplete="username" placeholder="Email ID or mobile number">
  <input id="pass" type="password" placeholder="Password (at least 6 characters)">
  <button id="login">Log in</button><button id="signup" hidden>Create account</button><button id="reset" class="link">Forgot password?</button>
 </section>
@@ -96,6 +96,7 @@ iframe{height:240px}
 </section>
 <details id="more" hidden><summary id="moreSum">More</summary>
  <section id="admin" hidden><h2 id="reqTitle">ID requests and members</h2><div id="users"></div><button id="csv" class="alt">Download all data</button></section>
+<div id="mob" hidden><input id="myMobile" type="tel" placeholder="Your mobile number (for login)"><button id="saveMobile" class="alt">Save mobile login</button></div>
 <button id="logout" class="alt" hidden>Log out</button>
 </details>
 <nav id="nav"><button id="navHome">🏠<span>Home</span></button><button id="navAdd">➕<span>Add</span></button><button id="navMore">☰<span>More</span></button></nav>
@@ -121,7 +122,22 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text
 const btn=(text,fn,cls)=>{const b=el("button",text,cls);b.onclick=run(fn);return b};
 const link=(text,href)=>{const a=el("a",text,"btn");a.href=href;a.target="_blank";a.rel="noopener";return a};
 
-$("login").onclick=run(()=>A.signInWithEmailAndPassword(auth,val("email"),$("pass").value));
+const ten=v=>(v||"").replace(/\D/g,"").slice(-10);
+const linkMobile=n=>F.setDoc(F.doc(db,"phones",n),{email:me.email});
+$("login").onclick=run(async()=>{
+  let id=val("email");
+  if(!id.includes("@")){
+    const n=ten(id),d=n.length===10?await F.getDoc(F.doc(db,"phones",n)):null;
+    if(!d||!d.exists())return alert("This mobile number is not set up yet. Log in with your email first.");
+    id=d.data().email;
+  }
+  await A.signInWithEmailAndPassword(auth,id,$("pass").value);
+});
+$("saveMobile").onclick=run(async()=>{
+  const n=ten(val("myMobile"));
+  if(n.length!==10)return alert("Enter a 10-digit mobile number");
+  await linkMobile(n);alert("Saved. You can now log in with this number.");
+});
 $("signup").onclick=run(async()=>{
   if(!val("name")||!val("mobile")) return alert("Enter your name and mobile number");
   sessionStorage.profile=JSON.stringify({name:val("name"),phone:val("mobile")});
@@ -135,7 +151,7 @@ $("recheck").onclick=run(async()=>{await me.reload();await me.getIdToken(true);s
 A.onAuthStateChanged(auth,u=>start(u).catch(e=>alert(e.code||e.message)));
 
 async function start(u){
-  stops.forEach(s=>s());stops=[];me=u;entries=[];$("list").replaceChildren();$("users").replaceChildren();
+  stops.forEach(s=>s());stops=[];me=u;entries=[];$("mob").hidden=true;$("myMobile").value="";$("list").replaceChildren();$("users").replaceChildren();
   $("auth").hidden=!!u;$("logout").hidden=$("more").hidden=!u;$("moreSum").textContent="More";$("app").hidden=$("wait").hidden=$("admin").hidden=true;
   if(!u)return;
   const wait=m=>{$("wait").hidden=false;$("waitMsg").textContent=m};
@@ -151,7 +167,8 @@ async function start(u){
     const st=s.data().status;
     if(st!=="approved")return wait(st==="blocked"?"Your ID is blocked. Please contact the admin.":"Your request is with the admin. The app will open after approval.");
   }
-  $("app").hidden=false;
+  $("app").hidden=false;$("mob").hidden=false;
+  if(!isAdmin)F.getDoc(F.doc(db,"users",u.uid)).then(d=>{const n=ten(d.data().phone);if(n.length===10){$("myMobile").value=n;linkMobile(n).catch(()=>{})}});
   stops.push(F.onSnapshot(F.collection(db,"entries"),s=>{entries=s.docs.map(d=>({id:d.id,...d.data()}));draw()}));
   if(isAdmin){
     $("admin").hidden=false;
