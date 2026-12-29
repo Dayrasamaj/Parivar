@@ -3,18 +3,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dayra Samaj Family Directory</title>
 <style>
-:root{color-scheme:light;--bg:#f3f6f5;--card:#fff;--ink:#16302b;--mute:#566b66;--main:#0f6b5c;--hi:#f2b705;--line:#d5e0dd}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1b18;--card:#172925;--ink:#e7f1ee;--mute:#9db5af;--main:#2f9c88;--line:#2b433d}}
+:root{color-scheme:light;--bg:#f4f5fb;--card:#fff;--ink:#1d2140;--mute:#5d6285;--main:#3b3f98;--hi:#f59f00;--line:#dcdef0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#11132a;--card:#1b1e3d;--ink:#eceeff;--mute:#a3a7cf;--main:#5b60c9;--line:#30345e}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
-header{padding:16px;border-bottom:4px solid var(--hi);font-size:1.3rem;font-weight:700}
+header{background:#2d3180;color:#fff;text-align:center;padding:26px 16px 22px;border-bottom:6px solid var(--hi);border-radius:0 0 28px 28px;font-size:1.6rem;font-weight:800}
+header span{display:block;font-size:.95rem;font-weight:400;color:#ffdc8a}
 main{max-width:640px;margin:auto;padding:16px}
-input,textarea,select{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
-button,.btn{display:inline-block;margin:4px 4px 4px 0;padding:10px 16px;border:0;border-radius:8px;background:var(--main);color:#fff;font:inherit;text-decoration:none;cursor:pointer}
-.alt{background:none;color:var(--ink);border:1px solid var(--line)}
-.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;white-space:pre-line}
+#auth,#wait{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{font-size:1.2rem;margin:28px 0 8px;padding-left:10px;border-left:5px solid var(--hi)}
+input,textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:13px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px}
+input:focus,textarea:focus,button:focus-visible,.btn:focus-visible{outline:3px solid var(--hi)}
+button,.btn{display:inline-block;margin:6px 6px 0 0;padding:11px 18px;border:1px solid var(--main);border-radius:999px;background:var(--main);color:#fff;font:600 1rem system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.alt{background:none;color:var(--ink);border-color:var(--line)}
+#login,#save{width:100%;margin-right:0}
+.row{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--main);border-radius:14px;padding:14px;margin:12px 0;white-space:pre-line}
+.row b{font-size:1.15rem}
 small{color:var(--mute)}[hidden]{display:none!important}
 </style></head><body>
-<header>Dayra Samaj Family Directory</header>
+<header>Dayra Samaj<span>Family Directory</span></header>
 <main>
 <section id="auth" hidden>
  <input id="name" placeholder="Full name (for new account)">
