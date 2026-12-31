@@ -77,6 +77,9 @@ header{padding-right:96px;min-height:64px}
 .row img.face{width:40px;height:40px;border-radius:50%}
 .person{padding:8px 0;border-top:1px solid var(--line)}
 #liveBtn{width:100%;margin-top:10px}
+#ai{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:14px 0}
+#talk .row{margin:6px 0}
+#talk .row::before{display:none}
 </style></head><body>
 <div id="ram"><span><img src="ram.png" alt="Shri Ram" onerror="this.replaceWith('🏹')"></span><b>JAY SHREE RAM</b></div>
 <header>Baria Samaj<span>Family Directory</span></header>
@@ -94,6 +97,7 @@ header{padding-right:96px;min-height:64px}
  <div id="bar"><input id="search" type="search" placeholder="Search by name, village or relation"></div>
  <button id="liveBtn" class="alt">📍 Share my live location</button><details id="liveBox"><summary id="liveSum">Live now</summary><div id="live"></div></details>
  <div id="chips"></div><div id="list"></div>
+ <details id="ai"><summary>🤖 Ask AI</summary><div id="talk"></div><textarea id="q" placeholder="Ask any question"></textarea><button id="ask">Ask</button><br><small>AI can make mistakes. Do not type private information.</small></details>
  <details id="form"><summary>+ Add address</summary>
  <input id="eName" placeholder="Name"><input id="eRel" placeholder="Relation (e.g. Uncle, Aunt, Self)">
  <input id="ePhone" type="tel" placeholder="Contact number"><input id="eCity" list="villages" placeholder="Village / City"><datalist id="villages"></datalist>
@@ -112,20 +116,24 @@ header{padding-right:96px;min-height:64px}
 <div id="mob" hidden><input id="myMobile" type="tel" placeholder="Your mobile number (for login)"><button id="saveMobile" class="alt">Save mobile login</button></div>
 <button id="logout" class="alt" hidden>Log out</button>
 </details>
-<nav id="nav"><button id="navHome">🏠<span>Home</span></button><button id="navAdd">➕<span>Add</span></button><button id="navMore">☰<span>More</span></button></nav>
+<nav id="nav"><button id="navHome">🏠<span>Home</span></button><button id="navAdd">➕<span>Add</span></button><button id="navAI">🤖<span>Ask AI</span></button><button id="navMore">☰<span>More</span></button></nav>
 </main>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js";
+import {getAI,getGenerativeModel,GoogleAIBackend} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js";
+import * as F from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 // ====== Your settings ======
 const firebaseConfig = {apiKey:"AIzaSyDIyBnF5-ECbzMfLNoFEbrcPBBOiFNqK2M", authDomain:"dayra-samaj.firebaseapp.com", projectId:"dayra-samaj", appId:"1:875491091475:web:b5f44097b180db904ecbe6"};
 const ADMIN_EMAIL = "psbaria55@gmail.com"; // lowercase
 // ===================================
 
+const RECAPTCHA_KEY = ""; // reCAPTCHA Enterprise site key (for AI)
 const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
 const $=id=>document.getElementById(id);
+if(RECAPTCHA_KEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(RECAPTCHA_KEY),isTokenAutoRefreshEnabled:true});
 const val=id=>$(id).value.trim();
 const fields={eName:"name",eRel:"relation",ePhone:"phone",eCity:"city",eAddr:"address",eMap:"map",ePlus:"plus"};
 let me, isAdmin=false, entries=[], editing=null, stops=[];
@@ -319,6 +327,18 @@ function draw(){
   if(!rows.length)$("list").textContent="No addresses found yet. Add the first one above.";
 }
 $("search").oninput=draw;
+let chat;
+$("navAI").onclick=()=>{$("ai").open=true;$("ai").scrollIntoView()};
+$("logout").addEventListener("click",()=>{chat=null;$("talk").replaceChildren()});
+$("ask").onclick=async()=>{
+  const q=val("q");if(!q)return;
+  if(!RECAPTCHA_KEY)return alert("AI is not set up yet.");
+  chat||=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:"gemini-3.8-flash",systemInstruction:"Answer in the language of the question, simply and briefly. Say when you are not sure."}).startChat();
+  const a=el("div","Thinking...","row");$("talk").append(el("div","You: "+q,"person"),a);$("q").value="";$("ask").disabled=true;
+  try{a.textContent=(await chat.sendMessage(q)).response.text()}
+  catch(e){a.textContent="AI could not answer: "+(e.code||e.message)}
+  $("ask").disabled=false;
+};
 $("liveBtn").onclick=run(async()=>watch===null?startLive():await stopLive());
 $("avatar").onchange=run(async()=>{const f=$("avatar").files[0];if(!f)return;await F.setDoc(F.doc(db,"avatars",me.uid),{data:await shrink(f,200)});alert("Profile photo saved")});
 const mode=up=>{$("extra").hidden=$("signup").hidden=!up;$("login").hidden=$("reset").hidden=up;$("tabUp").classList.toggle("on",up);$("tabIn").classList.toggle("on",!up)};
