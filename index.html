@@ -130,7 +130,7 @@ const firebaseConfig = {apiKey:"AIzaSyDIyBnF5-ECbzMfLNoFEbrcPBBOiFNqK2M", authDo
 const ADMIN_EMAIL = "psbaria55@gmail.com"; // lowercase
 // ===================================
 
-const RECAPTCHA_KEY = ""; // reCAPTCHA Enterprise site key (for AI)
+const RECAPTCHA_KEY = "6LdqPlYuAAAAAFFUu9TyBoxgjRPpULz28GlTVmGS"; // reCAPTCHA Enterprise site key (for AI)
 const app=initializeApp(firebaseConfig), auth=A.getAuth(app), db=F.getFirestore(app);
 const $=id=>document.getElementById(id);
 if(RECAPTCHA_KEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(RECAPTCHA_KEY),isTokenAutoRefreshEnabled:true});
