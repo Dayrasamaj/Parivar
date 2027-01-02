@@ -136,7 +136,7 @@ button:active,.btn:active{transform:scale(.96)}
 #me b{color:#f0d587}
 </style></head><body>
 <div id="ram"><span><img src="ram.png" alt="Shri Ram" onerror="this.replaceWith('🏹')"></span><b>JAY SHREE RAM</b></div>
-<header>Baria Samaj<span>Family Directory • v7</span></header>
+<header>Baria Samaj<span>Family Directory • v8</span></header>
 <main>
 <section id="auth" hidden>
  <div class="logo">👨‍👩‍👧‍👦</div><h3>Welcome to our circle</h3>
@@ -308,19 +308,31 @@ function km(a,b){const r=x=>x*Math.PI/180,h=Math.sin(r(b[0]-a[0])/2)**2+Math.cos
 const face=uid=>{const i=el("img","","face");i.src=pics[uid]||"icon-192.png";i.alt="";return i};
 async function stopLive(){
   if(watch===null)return;
-  navigator.geolocation.clearWatch(watch);watch=null;lastSent=0;$("liveBtn").textContent="📍 Share my live location";
+  navigator.geolocation.clearWatch(watch);clearInterval(beat);watch=null;lastSent=0;$("liveBtn").textContent="📍 Share my live location";
   await F.deleteDoc(F.doc(db,"live",me.uid)).catch(()=>{});
 }
 function startLive(){
   if(!confirm("All approved members will see your location while this app is open. Start sharing?"))return;
   $("liveBtn").textContent="⏹ Stop sharing";
+  fails=0;
   watch=navigator.geolocation.watchPosition(p=>{
-    if(Date.now()-lastSent<15000)return;lastSent=Date.now();
-    F.setDoc(F.doc(db,"live",me.uid),{name:myName||me.email,lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()}).catch(e=>alert(e.code));
-  },()=>{alert("Please allow location access");stopLive()},{enableHighAccuracy:true});
+    if(Date.now()-lastSent<15000)return;
+    sendLive(p).catch(e=>alert(e.code));
+  },e=>{if(e.code!==3){alert("Location is off. Sharing stopped.");stopLive()}},{enableHighAccuracy:true});
+  beat=setInterval(()=>navigator.geolocation.getCurrentPosition(
+    p=>{fails=0;if(watch!==null)sendLive(p).catch(()=>{})},
+    ()=>{if(++fails>=2)stopLive()},
+    {maximumAge:10000,timeout:15000}),30000);
 }
+let liveDocs=[],beat=null,fails=0;
+const sendLive=p=>{lastSent=Date.now();return F.setDoc(F.doc(db,"live",me.uid),{name:myName||me.email,lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()})};
+setInterval(()=>{if(me&&!$("app").hidden)drawLive(liveDocs)},20000);
+addEventListener("pagehide",()=>stopLive());
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopLive()});
 function drawLive(docs){
-  const list=docs.filter(d=>Date.now()-d.data().at<600000);
+  liveDocs=docs;
+  if(watch===null&&docs.some(d=>d.id===me.uid))F.deleteDoc(F.doc(db,"live",me.uid)).catch(()=>{});
+  const list=docs.filter(d=>Date.now()-d.data().at<90000&&(d.id!==me.uid||watch!==null));
   $("liveSum").textContent="Live now ("+list.length+")";
   $("live").replaceChildren(...list.map(d=>{
     const x=d.data(),r=el("div","","person"),q=x.lat+","+x.lng,info=el("span",x.name+" · "+new Date(x.at).toLocaleTimeString());
@@ -476,7 +488,7 @@ $("form").addEventListener("toggle",()=>{if($("form").open)tab("add");else if(ma
 $("logout").addEventListener("click",()=>tab("home"));
 tab("home");
 </script><script>
-(()=>{const D={"📤 Share app":["📤 ऐप शेयर करें","📤 ઍપ શેર કરો"],"🔗 Copy link":["🔗 लिंक कॉपी करें","🔗 લિંક કૉપિ કરો"],"Send password reset":["पासवर्ड रीसेट भेजें","પાસવર્ડ રીસેટ મોકલો"],"Search member by name or code":["नाम या कोड से सदस्य खोजें","નામ કે કોડથી સભ્ય શોધો"],"Family Directory • v7": ["परिवार डायरेक्टरी • v7", "ફેમિલી ડિરેક્ટરી • v7"], "Home": ["होम", "હોમ"], "Add": ["जोड़ें", "ઉમેરો"], "Ask AI": ["AI से पूछें", "AI ને પૂછો"], "🤖 Ask AI": ["🤖 AI से पूछें", "🤖 AI ને પૂછો"], "More": ["अन्य", "વધુ"], "Search by name, village or relation": ["नाम, गाँव या रिश्ते से खोजें", "નામ, ગામ કે સંબંધથી શોધો"], "📍 Share my live location": ["📍 मेरी लाइव लोकेशन भेजें", "📍 મારું લાઇવ લોકેશન મોકલો"], "⏹ Stop sharing": ["⏹ भेजना बंद करें", "⏹ મોકલવાનું બંધ કરો"], "Family": ["परिवार", "પરિવાર"], "Families": ["परिवार", "પરિવારો"], "Directions": ["रास्ता", "રસ્તો"], "Map": ["नक्शा", "નકશો"], "Distance": ["दूरी", "અંતર"], "Photo": ["फ़ोटो", "ફોટો"], "Call": ["कॉल", "કૉલ"], "Options": ["विकल्प", "વિકલ્પો"], "Edit": ["बदलें", "બદલો"], "Delete": ["हटाएँ", "કાઢો"], "Block": ["बंद करें", "બ્લોક કરો"], "Approve": ["अप्रूव करें", "મંજૂર કરો"], "✔ Verified member": ["✔ सत्यापित सदस्य", "✔ ચકાસાયેલ સભ્ય"], "+ Add address": ["+ पता जोड़ें", "+ સરનામું ઉમેરો"], "Name": ["नाम", "નામ"], "Relation (e.g. Uncle, Aunt, Self)": ["रिश्ता (मामा, बुआ, स्वयं)", "સંબંધ (મામા, ફોઈ, પોતે)"], "Contact number": ["मोबाइल नंबर", "મોબાઇલ નંબર"], "Village / City": ["गाँव / शहर", "ગામ / શહેર"], "Full address": ["पूरा पता", "પૂરું સરનામું"], "Use my current location": ["मेरी लोकेशन भरें", "મારું લોકેશન ભરો"], "Preview map": ["नक्शा देखें", "નકશો જુઓ"], "Location photo": ["जगह की फ़ोटो", "સ્થળનો ફોટો"], "Save": ["सेव करें", "સેવ કરો"], "Cancel": ["रद्द करें", "રદ કરો"], "ID requests and members": ["ID रिक्वेस्ट और सदस्य", "ID વિનંતી અને સભ્યો"], "Download all data": ["पूरा डेटा डाउनलोड करें", "બધો ડેટા ડાઉનલોડ કરો"], "My profile photo": ["मेरी प्रोफ़ाइल फ़ोटो", "મારો પ્રોફાઇલ ફોટો"], "Save mobile login": ["मोबाइल लॉगिन सेव करें", "મોબાઇલ લૉગિન સેવ કરો"], "Log out": ["लॉगआउट", "લૉગઆઉટ"], "Log in": ["लॉगिन करें", "લૉગિન કરો"], "Sign up": ["नया अकाउंट", "નવું એકાઉન્ટ"], "Create account": ["अकाउंट बनाएँ", "એકાઉન્ટ બનાવો"], "Forgot password?": ["पासवर्ड भूल गए?", "પાસવર્ડ ભૂલી ગયા?"], "Welcome to our circle": ["समाज में आपका स्वागत है", "સમાજમાં આપનું સ્વાગત છે"], "Email ID or mobile number": ["ईमेल या मोबाइल नंबर", "ઇમેઇલ અથવા મોબાઇલ નંબર"], "Password (at least 6 characters)": ["पासवर्ड (कम से कम 6 अक्षर)", "પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)"], "Check again": ["दोबारा जाँचें", "ફરી તપાસો"], "New chat": ["नई बातचीत", "નવી વાતચીત"], "Ask": ["पूछें", "પૂછો"], "Ask any question": ["कोई भी सवाल पूछें", "કોઈ પણ પ્રશ્ન પૂછો"]};
+(()=>{const D={"📤 Share app":["📤 ऐप शेयर करें","📤 ઍપ શેર કરો"],"🔗 Copy link":["🔗 लिंक कॉपी करें","🔗 લિંક કૉપિ કરો"],"Send password reset":["पासवर्ड रीसेट भेजें","પાસવર્ડ રીસેટ મોકલો"],"Search member by name or code":["नाम या कोड से सदस्य खोजें","નામ કે કોડથી સભ્ય શોધો"],"Family Directory • v8": ["परिवार डायरेक्टरी • v7", "ફેમિલી ડિરેક્ટરી • v7"], "Home": ["होम", "હોમ"], "Add": ["जोड़ें", "ઉમેરો"], "Ask AI": ["AI से पूछें", "AI ને પૂછો"], "🤖 Ask AI": ["🤖 AI से पूछें", "🤖 AI ને પૂછો"], "More": ["अन्य", "વધુ"], "Search by name, village or relation": ["नाम, गाँव या रिश्ते से खोजें", "નામ, ગામ કે સંબંધથી શોધો"], "📍 Share my live location": ["📍 मेरी लाइव लोकेशन भेजें", "📍 મારું લાઇવ લોકેશન મોકલો"], "⏹ Stop sharing": ["⏹ भेजना बंद करें", "⏹ મોકલવાનું બંધ કરો"], "Family": ["परिवार", "પરિવાર"], "Families": ["परिवार", "પરિવારો"], "Directions": ["रास्ता", "રસ્તો"], "Map": ["नक्शा", "નકશો"], "Distance": ["दूरी", "અંતર"], "Photo": ["फ़ोटो", "ફોટો"], "Call": ["कॉल", "કૉલ"], "Options": ["विकल्प", "વિકલ્પો"], "Edit": ["बदलें", "બદલો"], "Delete": ["हटाएँ", "કાઢો"], "Block": ["बंद करें", "બ્લોક કરો"], "Approve": ["अप्रूव करें", "મંજૂર કરો"], "✔ Verified member": ["✔ सत्यापित सदस्य", "✔ ચકાસાયેલ સભ્ય"], "+ Add address": ["+ पता जोड़ें", "+ સરનામું ઉમેરો"], "Name": ["नाम", "નામ"], "Relation (e.g. Uncle, Aunt, Self)": ["रिश्ता (मामा, बुआ, स्वयं)", "સંબંધ (મામા, ફોઈ, પોતે)"], "Contact number": ["मोबाइल नंबर", "મોબાઇલ નંબર"], "Village / City": ["गाँव / शहर", "ગામ / શહેર"], "Full address": ["पूरा पता", "પૂરું સરનામું"], "Use my current location": ["मेरी लोकेशन भरें", "મારું લોકેશન ભરો"], "Preview map": ["नक्शा देखें", "નકશો જુઓ"], "Location photo": ["जगह की फ़ोटो", "સ્થળનો ફોટો"], "Save": ["सेव करें", "સેવ કરો"], "Cancel": ["रद्द करें", "રદ કરો"], "ID requests and members": ["ID रिक्वेस्ट और सदस्य", "ID વિનંતી અને સભ્યો"], "Download all data": ["पूरा डेटा डाउनलोड करें", "બધો ડેટા ડાઉનલોડ કરો"], "My profile photo": ["मेरी प्रोफ़ाइल फ़ोटो", "મારો પ્રોફાઇલ ફોટો"], "Save mobile login": ["मोबाइल लॉगिन सेव करें", "મોબાઇલ લૉગિન સેવ કરો"], "Log out": ["लॉगआउट", "લૉગઆઉટ"], "Log in": ["लॉगिन करें", "લૉગિન કરો"], "Sign up": ["नया अकाउंट", "નવું એકાઉન્ટ"], "Create account": ["अकाउंट बनाएँ", "એકાઉન્ટ બનાવો"], "Forgot password?": ["पासवर्ड भूल गए?", "પાસવર્ડ ભૂલી ગયા?"], "Welcome to our circle": ["समाज में आपका स्वागत है", "સમાજમાં આપનું સ્વાગત છે"], "Email ID or mobile number": ["ईमेल या मोबाइल नंबर", "ઇમેઇલ અથવા મોબાઇલ નંબર"], "Password (at least 6 characters)": ["पासवर्ड (कम से कम 6 अक्षर)", "પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)"], "Check again": ["दोबारा जाँचें", "ફરી તપાસો"], "New chat": ["नई बातचीत", "નવી વાતચીત"], "Ask": ["पूछें", "પૂછો"], "Ask any question": ["कोई भी सवाल पूछें", "કોઈ પણ પ્રશ્ન પૂછો"]};
 let lang="hi";try{lang=localStorage.getItem("lang")||"hi"}catch(e){}
 const tr=en=>{const k=en.trim(),i=lang==="gu"?1:0;if(lang==="en")return en;
  if(D[k])return en.replace(k,D[k][i]);
