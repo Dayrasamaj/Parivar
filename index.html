@@ -115,9 +115,28 @@ body{background:radial-gradient(circle at 80% 0,#1b2445 0,#07090f 50%) fixed,#07
 #langs{display:flex;gap:6px;justify-content:center;padding:4px 12px}
 #langs button{margin:0;padding:5px 14px;background:#ffffff0d;border-color:#d4af3747}
 #langs button.on{background:linear-gradient(135deg,#dfbe5e,#c9a227);color:#14100a}
+header{text-align:left;margin:8px auto 0;max-width:440px;font-size:1.45rem;padding:12px 96px 10px 16px}
+header span{display:block;margin:0;font-size:.8rem;color:#a5a9c9}
+#bar{background:transparent;margin:0;padding:6px 0}
+#bar input{border-radius:999px;padding:14px 18px;background:#141a2cf2;border:1px solid #d4af3755}
+h2{border:0;padding:0;color:#f0d587}
+.village{border:0;font-size:1rem;color:#f0d587;display:flex;align-items:center;gap:10px}
+.village::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#d4af37,transparent)}
+.row{padding:16px}
+.row b{font-size:1.2rem}
+.row::before{background:linear-gradient(135deg,#f0d587,#c9a227);box-shadow:0 0 0 3px #d4af3730}
+.row .btn,.row>button{padding:9px 14px;font-size:.9rem}
+button,.btn{transition:transform .1s}
+button:active,.btn:active{transform:scale(.96)}
+#liveBtn{border-color:#1eb98055;color:#6ee7b7}
+#nav{border-radius:22px 22px 0 0;border:1px solid #d4af3738;border-bottom:0;backdrop-filter:blur(14px)}
+#nav button{padding:8px 0}
+#nav button.sel{background:#d4af3718}
+#me{margin:10px 0}
+#me b{color:#f0d587}
 </style></head><body>
 <div id="ram"><span><img src="ram.png" alt="Shri Ram" onerror="this.replaceWith('🏹')"></span><b>JAY SHREE RAM</b></div>
-<header>Baria Samaj<span>Family Directory • v6</span></header>
+<header>Baria Samaj<span>Family Directory • v7</span></header>
 <main>
 <section id="auth" hidden>
  <div class="logo">👨‍👩‍👧‍👦</div><h3>Welcome to our circle</h3>
@@ -150,9 +169,10 @@ body{background:radial-gradient(circle at 80% 0,#1b2445 0,#07090f 50%) fixed,#07
  </details>
 </section>
 <details id="more" hidden><summary id="moreSum">More</summary>
- <section id="admin" hidden><h2 id="reqTitle">ID requests and members</h2><div id="users"></div><button id="csv" class="alt">Download all data</button></section>
+ <section id="admin" hidden><h2 id="reqTitle">ID requests and members</h2><input id="findUser" placeholder="Search member by name or code"><div id="users"></div><button id="csv" class="alt">Download all data</button></section>
 <label class="file">My profile photo<input id="avatar" type="file" accept="image/*"></label>
 <div id="mob" hidden><input id="myMobile" type="tel" placeholder="Your mobile number (for login)"><button id="saveMobile" class="alt">Save mobile login</button></div>
+<div id="me"><b id="myCode"></b><br><button id="shareApp">📤 Share app</button><button id="copyLink" class="alt">🔗 Copy link</button></div>
 <button id="logout" class="alt" hidden>Log out</button>
 </details>
 <nav id="nav"><button id="navHome">🏠<span>Home</span></button><button id="navAdd">➕<span>Add</span></button><button id="navAI">🤖<span>Ask AI</span></button><button id="navMore">☰<span>More</span></button></nav>
@@ -182,6 +202,7 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text
 const btn=(text,fn,cls)=>{const b=el("button",text,cls);b.onclick=run(fn);return b};
 const link=(text,href)=>{const a=el("a",text,"btn");a.href=href;a.target="_blank";a.rel="noopener";return a};
 
+const code=uid=>"BS-"+uid.slice(0,6).toUpperCase();
 const ten=v=>(v||"").replace(/\D/g,"").slice(-10);
 const linkMobile=n=>F.setDoc(F.doc(db,"phones",n),{email:me.email});
 $("login").onclick=run(async()=>{
@@ -216,7 +237,7 @@ async function start(u){
   if(!u)return;
   const wait=m=>{$("wait").hidden=false;$("waitMsg").textContent=m};
   if(!u.emailVerified)return wait("Verify your email using the link we sent, then tap 'Check again'.");
-  isAdmin=u.email===ADMIN_EMAIL;
+  isAdmin=u.email===ADMIN_EMAIL;$("myCode").textContent="User code: "+code(u.uid)+(isAdmin?" (Admin)":"");
   if(!isAdmin){
     const ref=F.doc(db,"users",u.uid);let s=await F.getDoc(ref);
     if(!s.exists()){
@@ -245,6 +266,7 @@ async function start(u){
         if(x.status!=="approved")r.append(btn("Approve",()=>set("approved")));
         if(x.status!=="blocked")r.append(btn("Block",()=>set("blocked"),"alt"));
         r.prepend(face(d.id));
+        r.append(el("div","User code: "+code(d.id)),btn("Send password reset",async()=>{await A.sendPasswordResetEmail(auth,x.email);alert("Reset email sent to "+x.email)},"alt"));
         r.append(btn("Edit",async()=>{
           const name=prompt("Name",x.name);if(name===null)return;
           const phone=prompt("Mobile number",x.phone);if(phone===null)return;
@@ -337,12 +359,12 @@ function draw(){
   const q=norm(val("search"));
   const villages=new Map(entries.filter(e=>norm(e.city)).map(e=>[norm(e.city),e.city.trim()]));
   $("villages").replaceChildren(...[...villages.values()].map(v=>{const o=el("option");o.value=v;return o}));
-  const rows=entries.filter(e=>norm([e.name,e.city,e.relation,e.address,e.phone,e.plus].join(" ")).includes(q))
+  const rows=entries.filter(e=>norm([e.name,e.city,e.relation,e.address,e.phone,e.plus,code(e.owner||"")].join(" ")).includes(q))
     .sort((a,b)=>norm(a.city).localeCompare(norm(b.city))||a.name.localeCompare(b.name,"en"));
   let last;
   $("list").replaceChildren(...rows.flatMap(e=>{
     const r=el("div","","row");r.dataset.i=[...(e.name||"?")][0].toUpperCase();
-    r.append(el("b",e.name),el("div",`${e.relation} | ${e.city}\n${e.address}\n${e.phone}`),el("small",isAdmin?"Added by: "+e.by:"✔ Verified member"),el("br"));
+    r.append(el("b",e.name),el("div",`${e.relation} | ${e.city}\n${e.address}\n${e.phone}`),el("small",isAdmin?"Added by: "+e.by:"✔ Verified member · "+code(e.owner)),el("br"));
     const num=e.phone.replace(/\D/g,"");
     if(num)r.append(link("Call","tel:"+e.phone),link("WhatsApp","https://wa.me/"+(num.length===10?"91":"")+num));
     const spot=place(e.map,e.plus,e.address,e.city),box=el("div");
@@ -370,6 +392,11 @@ function draw(){
   if(!rows.length)$("list").textContent="No addresses found yet. Add the first one above.";
 }
 $("search").oninput=draw;
+const appLink=location.origin+location.pathname;
+const copy=async()=>{await navigator.clipboard.writeText(appLink);alert("Link copied: "+appLink)};
+$("copyLink").onclick=run(copy);
+$("shareApp").onclick=async()=>{if(!navigator.share)return run(copy)();try{await navigator.share({title:"Baria Samaj",text:"Baria Samaj Family Directory",url:appLink})}catch(e){}};
+$("findUser").oninput=()=>{const q=val("findUser").toLowerCase();for(const r of $("users").children)r.hidden=!r.textContent.toLowerCase().includes(q)};
 let chat,att=null;
 const MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash"];
 const newModel=(name,history)=>getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:name,generationConfig:{thinkingConfig:{thinkingLevel:name.includes("lite")?"MINIMAL":"LOW"}},systemInstruction:"Answer in the language of the question, in a few short sentences unless asked for detail, in plain text without markdown. Say when you are not sure."}).startChat({history});
@@ -449,7 +476,7 @@ $("form").addEventListener("toggle",()=>{if($("form").open)tab("add");else if(ma
 $("logout").addEventListener("click",()=>tab("home"));
 tab("home");
 </script><script>
-(()=>{const D={"Family Directory • v6": ["परिवार डायरेक्टरी • v5", "ફેમિલી ડિરેક્ટરી • v5"], "Home": ["होम", "હોમ"], "Add": ["जोड़ें", "ઉમેરો"], "Ask AI": ["AI से पूछें", "AI ને પૂછો"], "🤖 Ask AI": ["🤖 AI से पूछें", "🤖 AI ને પૂછો"], "More": ["अन्य", "વધુ"], "Search by name, village or relation": ["नाम, गाँव या रिश्ते से खोजें", "નામ, ગામ કે સંબંધથી શોધો"], "📍 Share my live location": ["📍 मेरी लाइव लोकेशन भेजें", "📍 મારું લાઇવ લોકેશન મોકલો"], "⏹ Stop sharing": ["⏹ भेजना बंद करें", "⏹ મોકલવાનું બંધ કરો"], "Family": ["परिवार", "પરિવાર"], "Families": ["परिवार", "પરિવારો"], "Directions": ["रास्ता", "રસ્તો"], "Map": ["नक्शा", "નકશો"], "Distance": ["दूरी", "અંતર"], "Photo": ["फ़ोटो", "ફોટો"], "Call": ["कॉल", "કૉલ"], "Options": ["विकल्प", "વિકલ્પો"], "Edit": ["बदलें", "બદલો"], "Delete": ["हटाएँ", "કાઢો"], "Block": ["बंद करें", "બ્લોક કરો"], "Approve": ["अप्रूव करें", "મંજૂર કરો"], "✔ Verified member": ["✔ सत्यापित सदस्य", "✔ ચકાસાયેલ સભ્ય"], "+ Add address": ["+ पता जोड़ें", "+ સરનામું ઉમેરો"], "Name": ["नाम", "નામ"], "Relation (e.g. Uncle, Aunt, Self)": ["रिश्ता (मामा, बुआ, स्वयं)", "સંબંધ (મામા, ફોઈ, પોતે)"], "Contact number": ["मोबाइल नंबर", "મોબાઇલ નંબર"], "Village / City": ["गाँव / शहर", "ગામ / શહેર"], "Full address": ["पूरा पता", "પૂરું સરનામું"], "Use my current location": ["मेरी लोकेशन भरें", "મારું લોકેશન ભરો"], "Preview map": ["नक्शा देखें", "નકશો જુઓ"], "Location photo": ["जगह की फ़ोटो", "સ્થળનો ફોટો"], "Save": ["सेव करें", "સેવ કરો"], "Cancel": ["रद्द करें", "રદ કરો"], "ID requests and members": ["ID रिक्वेस्ट और सदस्य", "ID વિનંતી અને સભ્યો"], "Download all data": ["पूरा डेटा डाउनलोड करें", "બધો ડેટા ડાઉનલોડ કરો"], "My profile photo": ["मेरी प्रोफ़ाइल फ़ोटो", "મારો પ્રોફાઇલ ફોટો"], "Save mobile login": ["मोबाइल लॉगिन सेव करें", "મોબાઇલ લૉગિન સેવ કરો"], "Log out": ["लॉगआउट", "લૉગઆઉટ"], "Log in": ["लॉगिन करें", "લૉગિન કરો"], "Sign up": ["नया अकाउंट", "નવું એકાઉન્ટ"], "Create account": ["अकाउंट बनाएँ", "એકાઉન્ટ બનાવો"], "Forgot password?": ["पासवर्ड भूल गए?", "પાસવર્ડ ભૂલી ગયા?"], "Welcome to our circle": ["समाज में आपका स्वागत है", "સમાજમાં આપનું સ્વાગત છે"], "Email ID or mobile number": ["ईमेल या मोबाइल नंबर", "ઇમેઇલ અથવા મોબાઇલ નંબર"], "Password (at least 6 characters)": ["पासवर्ड (कम से कम 6 अक्षर)", "પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)"], "Check again": ["दोबारा जाँचें", "ફરી તપાસો"], "New chat": ["नई बातचीत", "નવી વાતચીત"], "Ask": ["पूछें", "પૂછો"], "Ask any question": ["कोई भी सवाल पूछें", "કોઈ પણ પ્રશ્ન પૂછો"]};
+(()=>{const D={"📤 Share app":["📤 ऐप शेयर करें","📤 ઍપ શેર કરો"],"🔗 Copy link":["🔗 लिंक कॉपी करें","🔗 લિંક કૉપિ કરો"],"Send password reset":["पासवर्ड रीसेट भेजें","પાસવર્ડ રીસેટ મોકલો"],"Search member by name or code":["नाम या कोड से सदस्य खोजें","નામ કે કોડથી સભ્ય શોધો"],"Family Directory • v7": ["परिवार डायरेक्टरी • v7", "ફેમિલી ડિરેક્ટરી • v7"], "Home": ["होम", "હોમ"], "Add": ["जोड़ें", "ઉમેરો"], "Ask AI": ["AI से पूछें", "AI ને પૂછો"], "🤖 Ask AI": ["🤖 AI से पूछें", "🤖 AI ને પૂછો"], "More": ["अन्य", "વધુ"], "Search by name, village or relation": ["नाम, गाँव या रिश्ते से खोजें", "નામ, ગામ કે સંબંધથી શોધો"], "📍 Share my live location": ["📍 मेरी लाइव लोकेशन भेजें", "📍 મારું લાઇવ લોકેશન મોકલો"], "⏹ Stop sharing": ["⏹ भेजना बंद करें", "⏹ મોકલવાનું બંધ કરો"], "Family": ["परिवार", "પરિવાર"], "Families": ["परिवार", "પરિવારો"], "Directions": ["रास्ता", "રસ્તો"], "Map": ["नक्शा", "નકશો"], "Distance": ["दूरी", "અંતર"], "Photo": ["फ़ोटो", "ફોટો"], "Call": ["कॉल", "કૉલ"], "Options": ["विकल्प", "વિકલ્પો"], "Edit": ["बदलें", "બદલો"], "Delete": ["हटाएँ", "કાઢો"], "Block": ["बंद करें", "બ્લોક કરો"], "Approve": ["अप्रूव करें", "મંજૂર કરો"], "✔ Verified member": ["✔ सत्यापित सदस्य", "✔ ચકાસાયેલ સભ્ય"], "+ Add address": ["+ पता जोड़ें", "+ સરનામું ઉમેરો"], "Name": ["नाम", "નામ"], "Relation (e.g. Uncle, Aunt, Self)": ["रिश्ता (मामा, बुआ, स्वयं)", "સંબંધ (મામા, ફોઈ, પોતે)"], "Contact number": ["मोबाइल नंबर", "મોબાઇલ નંબર"], "Village / City": ["गाँव / शहर", "ગામ / શહેર"], "Full address": ["पूरा पता", "પૂરું સરનામું"], "Use my current location": ["मेरी लोकेशन भरें", "મારું લોકેશન ભરો"], "Preview map": ["नक्शा देखें", "નકશો જુઓ"], "Location photo": ["जगह की फ़ोटो", "સ્થળનો ફોટો"], "Save": ["सेव करें", "સેવ કરો"], "Cancel": ["रद्द करें", "રદ કરો"], "ID requests and members": ["ID रिक्वेस्ट और सदस्य", "ID વિનંતી અને સભ્યો"], "Download all data": ["पूरा डेटा डाउनलोड करें", "બધો ડેટા ડાઉનલોડ કરો"], "My profile photo": ["मेरी प्रोफ़ाइल फ़ोटो", "મારો પ્રોફાઇલ ફોટો"], "Save mobile login": ["मोबाइल लॉगिन सेव करें", "મોબાઇલ લૉગિન સેવ કરો"], "Log out": ["लॉगआउट", "લૉગઆઉટ"], "Log in": ["लॉगिन करें", "લૉગિન કરો"], "Sign up": ["नया अकाउंट", "નવું એકાઉન્ટ"], "Create account": ["अकाउंट बनाएँ", "એકાઉન્ટ બનાવો"], "Forgot password?": ["पासवर्ड भूल गए?", "પાસવર્ડ ભૂલી ગયા?"], "Welcome to our circle": ["समाज में आपका स्वागत है", "સમાજમાં આપનું સ્વાગત છે"], "Email ID or mobile number": ["ईमेल या मोबाइल नंबर", "ઇમેઇલ અથવા મોબાઇલ નંબર"], "Password (at least 6 characters)": ["पासवर्ड (कम से कम 6 अक्षर)", "પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)"], "Check again": ["दोबारा जाँचें", "ફરી તપાસો"], "New chat": ["नई बातचीत", "નવી વાતચીત"], "Ask": ["पूछें", "પૂછો"], "Ask any question": ["कोई भी सवाल पूछें", "કોઈ પણ પ્રશ્ન પૂછો"]};
 let lang="hi";try{lang=localStorage.getItem("lang")||"hi"}catch(e){}
 const tr=en=>{const k=en.trim(),i=lang==="gu"?1:0;if(lang==="en")return en;
  if(D[k])return en.replace(k,D[k][i]);
