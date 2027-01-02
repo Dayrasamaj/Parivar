@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Baria Samaj Family Directory</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&display=swap">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#2d3180">
@@ -82,6 +83,18 @@ header{padding-right:96px;min-height:64px}
 #talk .row::before{display:none}
 #plusMenu label{font-size:.9rem;padding:8px 12px}
 #chosen{color:var(--mute)}
+:root,:root:root{color-scheme:dark;--bg:#0b0d17;--card:#14182b;--ink:#eef0ff;--mute:#a5a9c9;--main:#6366f1;--hi:#f59e0b;--line:#ffffff17}
+body,input,textarea,button,.btn{font-family:"Plus Jakarta Sans","Noto Sans Devanagari","Noto Sans Gujarati",sans-serif}
+body{background:radial-gradient(circle at 80% 0,#2a2a70 0,#0b0d17 45%) fixed,#0b0d17}
+main{max-width:440px}
+header{background:transparent;border:0}
+#bar{background:#0b0d17e6;backdrop-filter:blur(10px)}
+#auth,#wait,#ai,#form,#more,#liveBox,.row{background:#14182be6;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 24px #0006}
+button,.btn{border-radius:12px}
+input,textarea,#bar input{border:1px solid var(--line);border-radius:14px;background:#ffffff0d}
+.logo,#chips .core{background:#14182b}
+#nav{background:#14182bf2;padding-bottom:env(safe-area-inset-bottom);max-width:440px;margin:auto}
+.alt{background:#ffffff0d}
 </style></head><body>
 <div id="ram"><span><img src="ram.png" alt="Shri Ram" onerror="this.replaceWith('🏹')"></span><b>JAY SHREE RAM</b></div>
 <header>Baria Samaj<span>Family Directory</span></header>
@@ -286,7 +299,7 @@ function chips(){
     b.onclick=()=>{$("search").value=v;draw()};return b;
   };
   const ring=el("div","","ring");
-  ring.append(make("","Families",entries.length,"core"));
+  ring.append(make("",entries.length===1?"Family":"Families",entries.length,"core"));
   const top=cities.slice(0,8);
   top.forEach((c,i)=>{
     const b=make(c,c,count[c],"node"),a=2*Math.PI*i/top.length-Math.PI/2;
@@ -305,7 +318,7 @@ function draw(){
   let last;
   $("list").replaceChildren(...rows.flatMap(e=>{
     const r=el("div","","row");r.dataset.i=[...(e.name||"?")][0].toUpperCase();
-    r.append(el("b",e.name),el("div",`${e.relation} | ${e.city}\n${e.address}\n${e.phone}`),el("small","Added by: "+e.by),el("br"));
+    r.append(el("b",e.name),el("div",`${e.relation} | ${e.city}\n${e.address}\n${e.phone}`),el("small",isAdmin?"Added by: "+e.by:"✔ Verified member"),el("br"));
     const num=e.phone.replace(/\D/g,"");
     if(num)r.append(link("Call","tel:"+e.phone),link("WhatsApp","https://wa.me/"+(num.length===10?"91":"")+num));
     const spot=place(e.map,e.plus,e.address,e.city),box=el("div");
