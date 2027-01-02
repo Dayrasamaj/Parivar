@@ -80,6 +80,8 @@ header{padding-right:96px;min-height:64px}
 #ai{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:14px 0}
 #talk .row{margin:6px 0}
 #talk .row::before{display:none}
+#plusMenu label{font-size:.9rem;padding:8px 12px}
+#chosen{color:var(--mute)}
 </style></head><body>
 <div id="ram"><span><img src="ram.png" alt="Shri Ram" onerror="this.replaceWith('🏹')"></span><b>JAY SHREE RAM</b></div>
 <header>Baria Samaj<span>Family Directory</span></header>
@@ -97,7 +99,11 @@ header{padding-right:96px;min-height:64px}
  <div id="bar"><input id="search" type="search" placeholder="Search by name, village or relation"></div>
  <button id="liveBtn" class="alt">📍 Share my live location</button><details id="liveBox"><summary id="liveSum">Live now</summary><div id="live"></div></details>
  <div id="chips"></div><div id="list"></div>
- <details id="ai"><summary>🤖 Ask AI</summary><div id="talk"></div><textarea id="q" placeholder="Ask any question"></textarea><button id="ask">Ask</button><br><small>AI can make mistakes. Do not type private information.</small></details>
+ <details id="ai"><summary>🤖 Ask AI</summary>
+  <button id="newChat" class="alt">New chat</button><div id="talk"></div>
+  <div id="chosen"></div><textarea id="q" placeholder="Ask any question"></textarea>
+  <div id="plusMenu" hidden><label class="btn alt">📷 Camera<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn alt">🖼️ Photo<input type="file" accept="image/*" hidden></label><label class="btn alt">📄 File<input type="file" accept=".pdf,.txt,.csv,application/pdf,text/plain,text/csv" hidden></label></div>
+  <button id="plus" class="alt" aria-label="Add attachment">➕</button><button id="ask">Ask</button><br><small>AI can make mistakes. Do not upload private documents.</small></details>
  <details id="form"><summary>+ Add address</summary>
  <input id="eName" placeholder="Name"><input id="eRel" placeholder="Relation (e.g. Uncle, Aunt, Self)">
  <input id="ePhone" type="tel" placeholder="Contact number"><input id="eCity" list="villages" placeholder="Village / City"><datalist id="villages"></datalist>
@@ -327,16 +333,47 @@ function draw(){
   if(!rows.length)$("list").textContent="No addresses found yet. Add the first one above.";
 }
 $("search").oninput=draw;
-let chat;
+let chat,att=null;
+const MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite"];
+const newModel=(name,history)=>getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:name,generationConfig:{thinkingConfig:{thinkingLevel:"LOW"}},systemInstruction:"Answer in the language of the question, clearly and briefly, in plain text without markdown. Say when you are not sure."}).startChat({history});
+const clearAtt=()=>{att=null;$("chosen").replaceChildren();document.querySelectorAll("#plusMenu input").forEach(i=>i.value="")};
+const clearTalk=()=>{chat=null;clearAtt();$("talk").replaceChildren()};
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
 $("navAI").onclick=()=>{$("ai").open=true;$("ai").scrollIntoView()};
-$("logout").addEventListener("click",()=>{chat=null;$("talk").replaceChildren()});
+$("logout").addEventListener("click",clearTalk);
+$("newChat").onclick=clearTalk;
+$("plus").onclick=()=>$("plusMenu").hidden=!$("plusMenu").hidden;
+document.querySelectorAll("#plusMenu input").forEach(input=>input.onchange=run(async()=>{
+  const f=input.files[0];if(!f)return;
+  $("plusMenu").hidden=true;
+  if(f.type.startsWith("image/"))att={name:f.name,mimeType:"image/jpeg",data:(await shrink(f,1600)).split(",")[1]};
+  else{
+    const type=f.name.toLowerCase().endsWith(".pdf")?"application/pdf":/\.(txt|csv)$/i.test(f.name)?"text/plain":null;
+    if(!type||f.size>10e6)return alert("Choose a PDF, TXT or CSV file under 10 MB");
+    att={name:f.name,mimeType:type,data:await b64(f)};
+  }
+  $("chosen").replaceChildren(el("span","📎 "+att.name+" "),btn("Remove",async()=>clearAtt(),"alt"));
+}));
 $("ask").onclick=async()=>{
-  const q=val("q");if(!q)return;
-  if(!RECAPTCHA_KEY)return alert("AI is not set up yet.");
-  chat||=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:"gemini-3.8-flash",systemInstruction:"Answer in the language of the question, simply and briefly. Say when you are not sure."}).startChat();
-  const a=el("div","Thinking...","row");$("talk").append(el("div","You: "+q,"person"),a);$("q").value="";$("ask").disabled=true;
-  try{a.textContent=(await chat.sendMessage(q)).response.text()}
-  catch(e){a.textContent="AI could not answer: "+(e.code||e.message)}
+  const q=val("q")||(att?"Explain this.":"");if(!q)return;
+  const parts=[{text:q}];
+  if(att)parts.push({inlineData:{mimeType:att.mimeType,data:att.data}});
+  const a=el("div","Thinking...","row");
+  $("talk").append(el("div","You: "+q+(att?" 📎 "+att.name:""),"person"),a);
+  $("ask").disabled=true;
+  let history=chat?await chat.getHistory().catch(()=>[]):[],error;
+  for(const name of [MODELS[0],MODELS[0],MODELS[1]]){
+    try{
+      if(!chat||error)chat=newModel(name,history);
+      const res=await chat.sendMessageStream(parts);
+      let text="";
+      for await(const c of res.stream){text+=c.text();a.textContent=text}
+      await res.response;error=null;
+      a.append(el("br"),btn("Copy",()=>navigator.clipboard.writeText(text),"alt"));
+      $("q").value="";clearAtt();break;
+    }catch(e){error=e;a.textContent="Trying again...";await new Promise(r=>setTimeout(r,1500))}
+  }
+  if(error){chat=null;a.textContent="AI could not answer. Check your internet and try again. ("+(error.code||error.message)+")"}
   $("ask").disabled=false;
 };
 $("liveBtn").onclick=run(async()=>watch===null?startLive():await stopLive());
